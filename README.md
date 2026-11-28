@@ -1,334 +1,340 @@
-# 🫀 Predictive Modeling for Multi-Hospital Cardiac Diagnostics
+<h1 align="center">🫀 Predictive Modeling for Multi-Hospital Cardiac Diagnostics</h1>
 
-This repository implements an end-to-end predictive machine learning workflow to flag coronary artery disease using multi-hospital data from the UCI Heart Disease dataset. This project focus on realistic data engineering handling zero-masked recording artifacts, clinical missing values, and institutional intake skews across four international facilities. Instead of chasing naive accuracy, the final model portfolio is systematically tuned and evaluated on safety-critical metrics like Matthews Correlation Coefficient (MCC) and Recall.
+<p align="center">
+  <i>Predicting coronary artery disease from four hospitals' records, with a leak-free pipeline<br/>and an evaluation that goes beyond accuracy.</i>
+</p>
 
-![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)
-![Scikit-Learn](https://img.shields.io/badge/Library-Scikit--Learn-orange.svg)
-![Area](https://img.shields.io/badge/Field-Bioinformatics-red.svg)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
+  <img src="https://img.shields.io/badge/scikit--learn-Pipeline-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn"/>
+  <img src="https://img.shields.io/badge/pandas-Data-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="pandas"/>
+  <img src="https://img.shields.io/badge/Domain-Bioinformatics-27ae60?style=for-the-badge" alt="Bioinformatics"/>
+</p>
+
+<p align="center">
+  <b>Author:</b> Mirza Muhammad Hasan Ali &nbsp;·&nbsp; <b>University of Bologna</b><br/>
+  <b>Course:</b> Applied Machine Learning (Basic) &nbsp;·&nbsp; <b>Instructors:</b> Prof. Daniele Bonacorsi &amp; Luca Clissa
+</p>
+
 ---
 
-**Researcher:** Mirza Muhammad Hasan Ali  
-**Academic Institution:** University of Bologna  
-**Course:** Applied Machine Learning (Basic)  
-**Instructors:** Prof. Daniele Bonacorsi & Luca Clissa  
+## 📌 At a Glance
+
+| | |
+| --- | --- |
+| 🏥 **Data** | 920 patients from 4 hospitals (UCI Heart Disease dataset) |
+| 🧩 **Main challenges** | Missing values in about two-thirds of patients, impossible zero values, very different disease rates per hospital |
+| 🔒 **Pipeline** | Imputation and scaling inside one scikit-learn `Pipeline`, fitted on training data only |
+| 🏆 **Best overall balance** | **Random Forest**: MCC **0.669** on the held-out test set |
+| 🩺 **Best for screening** | **SVM**: recall **90.2%** (misses 10 of 102 diseased patients) |
+| 🔍 **Key insight** | Cholesterol looks important in the Random Forest's built-in ranking, but a permutation test shows it adds almost nothing |
 
 ---
 
-## 🚀 1. Getting Started & Reproducibility
+## 🧭 Contents
 
-This section outlines the environment configurations, setup protocols, and dataset staging pipelines mandatory to ensure exact, end-to-end mathematical replication of the clinical audits.
+1. [Getting Started](#-1-getting-started)
+2. [Workflow Overview](#%EF%B8%8F-2-workflow-overview)
+3. [Project Layout](#%EF%B8%8F-3-project-layout)
+4. [Abstract](#-4-abstract)
+5. [Dataset & Exploratory Analysis](#-5-dataset--exploratory-analysis)
+6. [Preprocessing: A Leak-Free Pipeline](#%EF%B8%8F-6-preprocessing-a-leak-free-pipeline)
+7. [Models & Tuned Hyperparameters](#-7-models--tuned-hyperparameters)
+8. [Results](#-8-results)
+9. [Feature Importance](#-9-feature-importance)
+10. [Limitations](#%EF%B8%8F-10-limitations)
+11. [Conclusion & Next Step](#-11-conclusion--next-step)
+12. [Metric Definitions](#-12-metric-definitions)
 
-### 📋 Environment Workspace Setup
+---
 
-Execute repository cloning and initialize local path positioning via terminal execution:
+## 🚀 1. Getting Started
 
 ```bash
 git clone https://github.com/hasanmirza72/Heart-Disease-Prediction-AML-Basic.git
 cd Heart-Disease-Prediction-AML-Basic
-
+pip install -r requirements.txt
 ```
 
-### 📦 Dependency Manifest Installation
+**📥 Data:** download the dataset from the [UCI Heart Disease Repository](https://archive.ics.uci.edu/dataset/45/heart+disease) and place these four files in the project folder:
 
-Deploy the certified external libraries using the unified package manager to prevent local environmental runtime mismatches:
+`processed.cleveland.data` · `processed.hungarian.data` · `processed.switzerland.data` · `processed.va.data`
+
+**▶️ Run the phases in order:**
 
 ```bash
-pip install -r requirements.txt
-
+python "Phase-1 Dataset Construction.py"
+python "Phase-2 Pre processing Dataset.py"
+python "Phase-3 Exploratory Data Analysis.py"
+python "Phase-4 Model Training & Evaluation.py"
+python "Phase-5 Global Optimization & Robustness Validation.py"
+python "Phase-6 Presentation & Clinical Audit.py"
 ```
 
-### 📊 Dataset Staging Constraints
-
-To preserve a lightweight codebase repository structure, raw medical text records are decoupled from core source control parameters:
-* **Primary Source**
-
-Download the raw source archive from the official [UCI Heart Disease Dataset Repository](https://archive.ics.uci.edu/dataset/45/heart+disease).
-* **Local Workspace Allocation**
-
-Extract the target compressed folder to locate the individual multi-hospital files (such as processed.cleveland.data, processed.hungarian.data, processed.switzerland.data, and processed.va.data). Compile these target sub-cohort files into a unified dataset matrix named heart_disease_raw.csv and save it directly inside a directory folder named `Data/` configured within your root repository pathing layout.
+> [!NOTE]
+> `common.py` is not run directly. It holds the file paths, the train/test split and the preprocessing pipeline shared by all phases, so every phase uses exactly the same ones.
 
 ---
 
-## 🏗️ 2. Project Layout & Structure
+## 🗺️ 2. Workflow Overview
 
-The repository architecture is strictly modularized to cleanly separate raw data streams, clinical preprocessing engines, grid-search hyperparameter tuning loops, reporting visual assets, and formal scholarly records:
+```mermaid
+flowchart LR
+    A["🏥 Phase 1<br/>Combine 4 hospitals"] --> B["🧹 Phase 2<br/>Binary target +<br/>clean impossible zeros"]
+    B --> C["📊 Phase 3<br/>Exploratory analysis"]
+    B --> D["✂️ Stratified<br/>80/20 split"]
+    D --> E["🧪 Phase 4<br/>Baseline models"]
+    D --> F["🎛️ Phase 5<br/>Tuning with<br/>5-fold CV"]
+    F --> G["🏁 Phase 6<br/>Final test-set<br/>evaluation"]
+```
+
+---
+
+## 🏗️ 3. Project Layout
 
 ```text
 Heart-Disease-Prediction-AML-Basic/
-├── requirements.txt            # Unified library constraints ensuring project reproducibility
-├── README.md                   # Core user onboarding documentation and metric scorecards
-│
-├── Data/                       # Raw and Engineered Dataset Tracking Repository
-│   ├── processed.cleveland.data   # Raw Cleveland sub-cohort matrix containing '?' placeholders
-│   ├── processed.hungarian.data   # Raw Hungarian sub-cohort matrix containing '?' placeholders
-│   ├── processed.switzerland.data # Raw Zurich sub-cohort matrix containing '?' placeholders
-│   ├── processed.va.data          # Raw Long Beach sub-cohort matrix containing '?' placeholders
-│   ├── heart_disease_raw.csv      # Combined multi-hospital source validation master dataset
-│   └── heart_disease_cleaned.csv  # Final engineered feature space post KNN imputation and normalization
-│
-├── Scripts/                    # Modular Execution & Model Evaluation Pipelines
-│   ├── Phase-1 Dataset Construction.py # Data integration script combining records across the 4 clinical sites
-│   ├── Phase-2 Pre processing Dataset.py # Implements lambda label binning and biomedical KNN multivariate imputation
-│   ├── Phase-3 Exploratory Data Analysis.py # Generates continuous KDE charts and geographic prevalence metrics
-│   ├── Phase-4 Model Training & Evaluation.py # Evaluates unoptimized baseline frameworks over an 80/20 data split
-│   ├── Phase-5 Global Optimization & Robustness Validation.py #Executes parallel grid search optimization across regularization strengths, distance geometries, and tree constraints via 5-fold cross-validation
-│   └── Phase-6 Presentation & Clinical Audit.py # Compiles production matrices and final model scorecards.
-|
-├── Visuals/                    # Production-Grade Performance Charts & Clinical Graphics
-│   ├── eda_class_distribution.png     # Target label bar chart validating global baseline balance (411 vs 509)
-│   ├── eda_hospital_comparison.png    # Multi-centric composition profile tracking regional intake skews
-│   ├── eda_clinical_distributions.png # Continuous KDE curves isolating the non-physiological 0 mg/dl artifact
-│   ├── eda_correlation_heatmap.png    # 14x14 product-moment correlation matrix mapping feature dependencies
-│   ├── clinical_model_comparison.png  # Metric trends for unoptimized models evaluated over an 80/20 data split
-│   ├── final_performance_comparison.png # Performance bar chart displaying optimized 5-fold cross-validation trends
-│   ├── final_confusion_matrix_portfolio.png # 5-Model multi-grid matrix gallery tracking true/false error quadrants
-│   └── final_feature_importance.png   # Horizontal bar plot charting global Random Forest Gini impurity cuts
-│
-└── Report/                     # Formal Scholarly Documentation
-    └── Predictive_Modeling_for_Multi_Hospital_Cardiac_Diagnostics.pdf # Complete project report
-
+├── README.md
+├── requirements.txt
+├── common.py                                               # shared paths, split and preprocessing pipeline
+├── Phase-1 Dataset Construction.py                         # combines the four hospital files
+├── Phase-2 Pre processing Dataset.py                       # binary target, cleans impossible zero values
+├── Phase-3 Exploratory Data Analysis.py                    # exploratory charts
+├── Phase-4 Model Training & Evaluation.py                  # baseline models (default settings)
+├── Phase-5 Global Optimization & Robustness Validation.py  # tuning with 5-fold cross-validation
+├── Phase-6 Presentation & Clinical Audit.py                # final test-set evaluation
+├── processed.*.data                                        # raw UCI files (downloaded separately)
+├── heart_disease_raw.csv                                   # Phase 1 output: all four hospitals combined
+├── heart_disease_cleaned.csv                               # Phase 2 output: binary target, zeros set to missing
+├── Visuals/                                                # all charts
+├── Results/                                                # result tables and best_params.json
+└── Report/                                                 # project report (PDF)
 ```
 
-## 📝 3. Abstract & Problem Statement
+---
 
-Cardiovascular diseases remain the leading etiology of global human mortality, creating a profound diagnostic challenge for international triage infrastructure. While conventional clinical interpretation relies heavily on subjective practitioner experience, applied machine learning provides an objective secondary validation pathway by isolating complex, non-linear feature interactions hidden within multi-variate physiological records.
+## 📝 4. Abstract
 
-This research project evaluates the predictive utility of five distinct classification frameworks initialized over an integrated clinical dataset spanning four international healthcare facilities. Moving beyond naive, accuracy-centric evaluation models which generate massive blind spots when handling asymmetric data densities, this study establishes a safety-critical evaluation framework driven by the Matthews Correlation Coefficient ($MCC$) and true positive sensitivity ($Recall$). By executing regularized 5-Fold Cross-Validation alongside exhaustive hyperparameter optimization via `GridSearchCV`, this study builds a reliable diagnostic portfolio, identifying an optimized Random Forest ensemble as our most robust diagnostic auditor and an RBF-kernel Support Vector Machine as our premier high-sensitivity screening tool.
+This project compares five classifiers (**Logistic Regression, K-Nearest Neighbors, Decision Tree, Random Forest** and an **RBF-kernel Support Vector Machine**) on 920 patients from four hospitals. All preprocessing (imputation and scaling) is fitted inside a scikit-learn `Pipeline` on training data only, so the test set never influences training and the diagnosis is never used to fill in missing values. Hyperparameters are tuned with stratified 5-fold cross-validation, and a held-out test set (20%) is used once for the final evaluation.
+
+On the test set, the tuned **Random Forest** reaches the best MCC (**0.669**), and the **SVM** reaches the highest recall (**90.2%**, missing 10 of 102 diseased patients). In cross-validation the top four models are within 0.02 MCC of each other, so no single model is clearly best overall. The SVM's high recall, however, is consistent across both evaluations.
 
 ---
 
-## 📊 4. Dataset & Exploratory Data Analysis (EDA) Summary
+## 📊 5. Dataset & Exploratory Analysis
 
-### Integrated Framework Core Elements
+### 🏥 Four hospitals, four very different patient groups
 
-* **Integrated Clinical Sites**
+| Hospital | Patients | Healthy | Diseased | Disease rate |
+| --- | ---: | ---: | ---: | ---: |
+| 🇺🇸 Cleveland Clinic Foundation (USA) | 303 | 164 | 139 | 45.9% |
+| 🇭🇺 Hungarian Institute of Cardiology (Budapest) | 294 | 188 | 106 | 36.1% |
+| 🇨🇭 University Hospitals Zurich and Basel (Switzerland) | 123 | 8 | 115 | **93.5%** |
+| 🇺🇸 VA Medical Center (Long Beach, USA) | 200 | 51 | 149 | **74.5%** |
+| **Total** | **920** | **411 (44.7%)** | **509 (55.3%)** | **55.3%** |
 
-Cleveland Clinic Foundation (USA), Hungarian Institute of Cardiology (Hungary), University Hospital (Zurich, Switzerland), and VA Medical Center (Long Beach, USA).
-* **Cohort Scale**
+13 input features plus the diagnosis. Overall the classes are reasonably balanced, but individual hospitals are not.
 
-Encompasses 920 total patient matrices.
-* **Attribute Dimension Space**
+![Figure 1 - Class distribution](Visuals/eda_class_distribution.png)
+> **Figure 1.** Distribution of the binary diagnosis across all 920 patients.
 
-Comprises 13 predictive feature fields mapped across demographic, physiological, metabolic, stress test, anatomical, and electrical diagnostic categories. The linear correlation heatmap matrix expands to a $14 \times 14$ grid because the binary target variable is integrated directly alongside the 13 predictive inputs to map feature-to-target dependencies.
+> [!IMPORTANT]
+> **Hospital ≠ input.** Switzerland and VA Long Beach are dominated by diseased patients. A model given the hospital name could simply learn "Switzerland → disease", so the hospital is **never used as a model input**.
 
-### Core EDA Anomaly Discoveries
+![Figure 2 - Disease prevalence per hospital](Visuals/eda_hospital_comparison.png)
+> **Figure 2.** Healthy and diseased patients per hospital.
 
-* **Global Class Symmetries**
+### 🚩 An impossible value hiding in the data
 
-The combined binary target label displays a balanced distribution consisting of 411 healthy profiles (44.7%) and 509 active disease profiles (55.3%), protecting downstream optimization from majority class collapsing shortcuts.
+The raw cholesterol distribution has a large spike at **0 mg/dl**. These zeros come only from Switzerland and VA Long Beach and mean "not measured".
 
-![Figure 1 - Global Class Prevalence Profile](Visuals/eda_class_distribution.png)
-> **Figure 1**
+> [!WARNING]
+> **A hidden shortcut.** Because those two hospitals have mostly diseased patients, leaving the zeros in would let a model learn *"cholesterol = 0 → disease"*, a recording pattern rather than biology. The zeros are therefore converted to missing values (see Section 6).
 
-> Distribution of target heart disease prevalence across the combined master dataset, establishing a highly functional global classification category baseline balance.
+![Figure 3 - Age and cholesterol distributions](Visuals/eda_clinical_distributions.png)
+> **Figure 3.** Age (left) and raw cholesterol before cleaning (right) by diagnosis. The spike at 0 mg/dl is a recording artifact.
 
-* **Geographic Bifurcation**
+### 🔗 Correlations
 
-The Cleveland and Hungary sub-cohorts represent balanced outpatient screening environments. Conversely, the Switzerland (8 normal vs. 115 diseased) and VA Long Beach (50 normal vs. 148 diseased) registries function as high-acuity interventional tertiary units dominated by advanced pathology.
+Chest pain type (`cp`) and exercise-induced angina (`exang`) have the strongest positive correlation with disease; maximum heart rate (`thalach`) has the strongest negative one.
 
-![Figure 2 - Center-Specific Bias and Geographic Variations](Visuals/eda_hospital_comparison.png)
-> **Figure 2**
-
-> Distribution of patient records and target cardiac disease prevalence across the four international clinical sites, exposing distinct reporting volumes and localized intake skews.
-
-* **Administrative Recording Artifact**
-
-A heavy, non-physiological spike resting precisely at 0 mg/dl was discovered in the continuous cholesterol distribution. Cross-referencing proved this trace belonged exclusively to the Switzerland and VA Long Beach registries, where lipid panel tests were routinely skipped during emergency intake triage.
-
-![Figure 3 - Feature Scale Discrepancies and Cholesterol Artifact](Visuals/eda_clinical_distributions.png)
-> **Figure 3**
-
-> Physiological trend distributions tracking patient age (left) and serum cholesterol (right) grouped by diagnostic state, explicitly isolating the non-physiological recording anomaly at zero.
-
-* **Linear Associations**
-
-The variables with the highest positive linear correlation to heart disease are chest pain type (`cp`, $r = 0.47$) and exercise-induced angina (`exang`, $r = 0.45$), while maximum heart rate achieved (`thalach`, $r = -0.39$) exhibits a robust inverse relationship.
-
-![Figure 4 - Clinical Feature Correlation Heatmap](Visuals/eda_correlation_heatmap.png)
-> **Figure 4**
-
-> Global correlation matrix mapping the linear relationship weights (r) between the 13 unified features and the binary heart disease target classification.
+![Figure 4 - Correlation heatmap](Visuals/eda_correlation_heatmap.png)
+> **Figure 4.** Pearson correlations between the 13 features and the diagnosis (computed on the cleaned data, ignoring missing values).
 
 ---
 
-## ⚙️ 5. Data Preprocessing & Engineering Pipeline
+## ⚙️ 6. Preprocessing: A Leak-Free Pipeline
 
-To resolve the architectural scale variances, geographic skews, and zero-masked tracking artifacts uncovered during the exploratory data analysis phase, raw records pass through an automated mathematical engineering sequence:
+### 🎯 Target
+The original severity grade (0–4) is converted to a binary target: **0 = no disease**, **1 = any grade of disease**.
 
-### 💡 Target Re-Formulation (Label Binning)
+### 🧹 Impossible values
+Cholesterol = 0 mg/dl and resting blood pressure = 0 mmHg are converted to missing values, so they are imputed like other missing data.
 
-The multi-stage coronary artery disease severity index (Stages 0–4) is transformed into a safety-critical binary target framework using a specialized lambda mapping script:
+### 🔒 Order of operations
 
-$$Y = 0 \quad \text{if raw stage} = 0 \ (\text{healthy})$$
+```text
+clean zeros → stratified 80/20 split → [ impute → scale → model ] fitted on training data only
+                                        └────── one scikit-learn Pipeline ──────┘
+```
 
-$$Y = 1 \quad \text{if raw stage} \in \{1, 2, 3, 4\} \ (\text{diseased})$$
+```mermaid
+flowchart LR
+    subgraph TRAIN["Training data (736 patients)"]
+        direction LR
+        T1["KNN imputer<br/>(k = 5, no diagnosis)"] --> T2["Standard scaler"] --> T3["Model"]
+    end
+    subgraph TEST["Test data (184 patients)"]
+        direction LR
+        S1["Same fitted imputer"] --> S2["Same fitted scaler"] --> S3["Predictions"]
+    end
+    TRAIN -- "fitted steps reused,<br/>never refitted" --> TEST
+```
 
-### 💡 Algorithmic Missing Value Reconstruction
+| Step | What happens |
+| --- | --- |
+| ✂️ **Stratified split** | 736 training and 184 test patients, with the same disease ratio in both. |
+| 🧩 **Imputation (KNN, k = 5)** | About two-thirds of patients have at least one missing value, mainly in `ca`, `thal`, `slope` and `fbs`, so dropping incomplete rows is not an option. Each missing value is filled with the average of the 5 most similar *training* patients. Similarity is measured on standardised features (otherwise cholesterol would dominate the distance), and the diagnosis is not used. Imputed categorical values are rounded to the nearest valid category. |
+| 📏 **Scaling** | Features are standardised, $z = (x - \mu) / \sigma$, using the training data's mean and standard deviation. |
+| 🔁 **Inside cross-validation** | The whole pipeline is refitted on each fold's training part, so the validation fold never influences imputation or scaling. |
 
-To prevent a catastrophic loss of 66% of overall rows caused by listwise deletion, a K-Nearest Neighbors (`KNNImputer`) setup is deployed with $k=5$. Proximity across the remaining numeric variables is determined using a pairwise, NaN-adjusted Euclidean distance formula:
-
-$$d(x,y) = \sqrt{\frac{m}{p} \sum_{i \in \text{valid}} (x_i - y_i)^2}$$
-
-where $p$ represents the count of valid features present in both vectors, and $m$ represents the total feature dimension space of 13 attributes. The missing or zero-masked elements are then reconstructed via local unweighted neighbor averaging:
-
-$$x_{\text{imputed}} = \frac{1}{k} \sum_{j=1}^{k} N_j$$
-
-### 💡 Z-Score Standardization
-
-To neutralize severe scale variations across continuous measurements (e.g., cholesterol expanding up to 603 mg/dl swacking a tight fractional ST waveform reading), features are normalized to prevent spatial distance distortion inside distance-sensitive frameworks:
-
-$$X_{\text{scaled}} = \frac{X - \mu}{\sigma}$$
-
-### 💡 Data Leakage Safeguards
-
-To guarantee clean experimental boundaries, scaling parameters are isolated using strict pipeline ordering structures across both project phases:
-
-* **Baseline Eighty-Twenty Split**
-
-The data is split into a static training cohort (80%, 736 records) and a testing cohort (20%, 184 records). The `StandardScaler` computes its structural mean and standard deviation parameters strictly from the training partition alone before transforming the unseen test set.
-* **Final Five-Fold Cross-Validation**
-
-The split scales into an iterative five-fold stratified partitioning framework. Scaling transformations are embedded directly within a pipeline loop, forcing the scaling parameters to recalculate from scratch strictly within the active training fold (80% training data vs. 20% validation data per fold).
-
----
-
-## 🧠 6. Model Portfolio & Hyperparameter Configurations
-
-Five frameworks were evaluated using a `GridSearchCV` routine optimized to enforce balanced decision boundaries across both target categories:
-
-* **Baseline Logistic Regression**
-
-Regularized with an inverse weight of $C = 0.1$ paired with the `lbfgs` optimization solver and restricted to 1000 maximum iterations to apply a strict $L_2$ penalty that suppresses center-specific tracking noise.
-* **Instance-Based K-Nearest Neighbors (KNN)**
-
-Parameterized using a neighborhood pool of 19 consensus nodes, uniform voting weights, and the Manhattan distance ($L_1$ norm) metric to apply a low-pass smoothing filter that prevents wide-magnitude metrics from swamping electrical wave indicators.
-* **Rule-Based Decision Tree**
-
-Restricted to a maximum depth of 5 layers driven by entropy splitting metrics with a minimum split threshold of 10 samples to terminate branches early and enforce structural regularization.
-* **Random Forest Ensemble**
-
-Compiled using 100 independent decision trees initialized with unconstrained depths and the Gini variance impurity criterion to average out uncorrelated classification variances across bootstrap aggregated bags.
-* **Support Vector Machine (SVM)**
-
-Locked to a soft margin strength of $C = 0.1$, the scale gamma coefficient, and a non-linear Radial Basis Function (RBF) transformation kernel to tolerate minor training anomalies and maximize true positive clinical detection boundaries.
+> [!TIP]
+> **Why this order matters.** Two common shortcuts are avoided deliberately. Imputing missing values on the full dataset *before* splitting would let test patients influence the training data. Including the diagnosis in the imputer's similarity calculation would fill missing values from patients with the same diagnosis, leaking the answer into the features. Both would make the scores look better than the model really is.
 
 ---
 
-## 📈 7. Clinical Performance Audit & Scorecard
+## 🧠 7. Models & Tuned Hyperparameters
 
-### 📊 Baseline Discovery Split (Unoptimized Profiles)
-Evaluating initial out-of-sample unoptimized performance trends over a standard static baseline discovery partition consisting of an eighty-twenty data split:
+Hyperparameters were selected by **stratified 5-fold cross-validation** on the training set, optimising the F1-score of the disease class.
 
-![Figure 5 - Baseline Discovery Performance Chart](Visuals/clinical_model_comparison.png)
-> **Figure 5**
-
-> Comparative performance metrics of unoptimized default models evaluated over the simple baseline discovery eighty-twenty data partition split.
-
-### 📊 Robust Clinical Audit (Optimized Portfolio)
-The final out-of-sample performance trends for our robust clinical audit following exhaustive hyperparameter optimization and five-fold cross-validation parameter sweeps:
-
-![Figure 6 - Robust Clinical Audit Final Performance](Visuals/final_performance_comparison.png)
-> **Figure 6**
-
-> Final comparative performance metrics of hyperparameter-optimized models evaluated via robust five-fold cross-validation during the structural clinical performance audit.
-
-The optimized portfolio displays the following out-of-sample performance trends derived via robust 5-Fold Cross-Validation on the independent testing partition:
-
-| Classification Architecture | Accuracy | Recall (Safety Margin) | $F_1$-Score | MCC (Robustness Floor) |
-| --- | --- | --- | --- | --- |
-| **Random Forest Ensemble** | 86.4% | 84.4% | 0.880 | **0.727** |
-| **K-Nearest Neighbors** | 85.8% | 83.4% | 0.875 | 0.717 |
-| **Logistic Regression Baseline** | 82.6% | 80.7% | 0.846 | 0.651 |
-| **Support Vector Machine (SVM)** | 80.9% | **88.0%** | 0.829 | 0.622 |
-| **Decision Tree (Control Node)** | 78.8% | 75.2% | 0.808 | 0.573 |
-
-### 🩺 Deep-Dive Confusion Matrix Interpretations
-
-Cross-referencing the compiled validation portfolio gallery isolates two clear operational pathways for deployment:
-
-![Figure 7 - Diagnostic Validation Portfolio Gallery](Visuals/final_confusion_matrix_portfolio.png)
-> **Figure 7**
-
-> Diagnostic validation portfolio displaying the true negative, false positive, false negative, and true positive classification cell counts across all five optimized frameworks.
-
-* **The Balanced Auditor (Random Forest)**
-
-Establishes our highest diagnostic robustness floor ($MCC = 0.727$, Accuracy = 86.4%). It successfully isolates 67 true negatives and 92 true positives while limiting false alarms to just 8 false positives, making it ideal for routine hospital resource verification loops.
-* **The High-Sensitivity Screening Line (SVM)**
-
-Delivers an elite clinical safety ceiling by achieving a Recall score of 88.0%. It successfully flags 96 out of 109 true diseased patients and drops critical missed diagnoses down to an absolute low of 13 false negatives, accepting an elevated trade-off of 15 false positives to protect high-stakes preliminary intake lines.
+| Model | Selected settings |
+| --- | --- |
+| 📈 Logistic Regression | C = 0.1 (strong L2 regularisation), solver = liblinear |
+| 👥 K-Nearest Neighbors | k = 11, distance-weighted votes, Euclidean distance |
+| 🌳 Decision Tree | Gini criterion, max depth = 5, min samples per split = 5 |
+| 🌲 Random Forest | 300 trees, entropy criterion, max depth = 10 |
+| ✳️ SVM | RBF kernel, C = 0.1 (soft margin), gamma = scale |
 
 ---
 
-## 🩺 8. Explainable Medical Logic Validation
+## 📈 8. Results
 
-Extracting the global feature importance rankings based on the mean decrease in node Gini impurity across the 100 independent trees of the champion Random Forest ensemble verifies that the mathematical gradients converged on organic human biology rather than administrative data shortcuts:
+### 🔁 Cross-validation (training data, mean of 5 folds)
 
-![Figure 8 - Clinical Feature Importance](Visuals/final_feature_importance.png)
-> **Figure 8**
+| Model | Accuracy | Recall | F1 | MCC |
+| --- | ---: | ---: | ---: | ---: |
+| 👥 K-Nearest Neighbors | 82.2% | 86.2% | 0.843 | **0.642** |
+| 📈 Logistic Regression | 81.4% | 83.0% | 0.832 | 0.626 |
+| 🌲 Random Forest | 81.3% | 85.2% | 0.834 | 0.624 |
+| ✳️ SVM | 81.3% | **89.2%** | 0.842 | 0.623 |
+| 🌳 Decision Tree | 76.5% | 80.1% | 0.790 | 0.529 |
 
-> Global feature importance hierarchy ranking variables by their mean decrease in node Gini impurity across the optimized Random Forest ensemble.
+### 🏁 Final test set (184 patients: 102 diseased, 82 healthy)
 
-1. **Chest Pain Type (`cp`, Importance: 0.144)**
+| Model | Accuracy | Recall | F1 | MCC | TN | FP | FN | TP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 🌲 Random Forest | 83.7% | 88.2% | 0.857 | **0.669** | 64 | 18 | 12 | 90 |
+| 📈 Logistic Regression | 82.1% | 86.3% | 0.842 | 0.636 | 63 | 19 | 14 | 88 |
+| 👥 K-Nearest Neighbors | 81.0% | 87.3% | 0.836 | 0.614 | 60 | 22 | 13 | 89 |
+| ✳️ SVM | 80.4% | **90.2%** | 0.836 | 0.606 | 56 | 26 | **10** | 92 |
+| 🌳 Decision Tree | 79.3% | 87.3% | 0.824 | 0.581 | 57 | 25 | 13 | 89 |
 
-The primary predictive driver, capturing immediate clinical red flags for active coronary artery obstructions and myocardial ischemia.
+![Figure 5 - Baseline models](Visuals/clinical_model_comparison.png)
+> **Figure 5.** Baseline models with default settings on the test set.
 
-2. **Maximum Heart Rate Achieved (`thalach`, Importance: 0.113)**
+![Figure 6 - Tuned models](Visuals/final_performance_comparison.png)
+> **Figure 6.** Tuned models on the test set.
 
-Captures the restricted physiological ceiling and loss of cardiovascular reserve capacity typical of ischemic heart tissue under strain.
+![Figure 7 - Confusion matrices](Visuals/final_confusion_matrix_portfolio.png)
+> **Figure 7.** Confusion matrices of the five tuned models on the test set.
 
-3. **Number of Major Vessels (`ca`, Importance: 0.106)** 
+### 🧭 Which model for which goal?
 
-Tracks anatomical calcification evidence discovered via fluoroscopy imaging.
+| Goal | Model | Why |
+| --- | --- | --- |
+| ⚖️ Best overall balance | 🌲 Random Forest | Best test MCC (0.669): 12 missed patients, 18 false alarms |
+| 🩺 Screening, where a missed patient is the costliest error | ✳️ SVM | Highest recall in both cross-validation (89.2%) and the test set (90.2%); fewest misses (10), at the cost of the most false alarms (26) |
+| 🪶 Simple baseline | 📈 Logistic Regression | MCC 0.636, almost as good as the more complex models |
 
-4. **Secondary Risk Layers** 
+### 🔎 Reading the results
 
-Incorporates serum cholesterol (`chol`, Importance: 0.097) to track continuous baseline metabolic risk profiles, and ST depression (`oldpeak`, Importance: 0.093) to parse immediate electrical waveform changes recorded during physical stress testing.
+* **The top models are close.** In cross-validation, KNN, Logistic Regression, Random Forest and SVM are within 0.02 MCC of each other, and their order changes on the test set. With 184 test patients, differences of a few hundredths in MCC are within normal random variation. Only the Decision Tree is clearly weaker.
+* **All models lean towards predicting disease.** Every model makes more false alarms than misses (e.g. Random Forest 18 vs 12).
 
-### 🧪 Methodological Note on Alternative Architecture Logic
-
-* **Standalone Decision Tree Volatility**
-
-While a single tree computes feature splits using similar mechanisms, it lacks bootstrap aggregation safeguards. A single tree is highly sensitive to training variance, risking ranking variables based on localized data noise or site-specific anomalies within an individual hospital registry. The Random Forest averages split importances across 100 uncorrelated paths to provide a stable, generalizable biological ranking.
-* **Support Vector Machine Non-Linear Processing**
-
-Because our optimized support vector machine utilizes a non-linear Radial Basis Function (RBF) kernel, it projects the 13 input fields into a higher-dimensional space to maximize the geometric margin of a separating hyperplane. In this space, variables are mathematically transformed and combined non-linearly. Consequently, individual linear feature weights do not exist for an RBF architecture; the model evaluates complex, compounding physiological interactions rather than tracking isolated, standalone metrics.
+> [!NOTE]
+> **Per-hospital results.** `Results/final_results_by_hospital.csv` breaks the test results down by hospital. VA Long Beach has the lowest accuracy for every model (73–78%). Switzerland's numbers should be read with care: almost all of its patients are diseased, so a model that always predicts "disease" would already score about 96% there. Each hospital has only 28–64 test patients, so these per-site numbers are rough.
 
 ---
 
-## 🏆 9. Conclusion & Operational Directives
+## 🩺 9. Feature Importance
 
-This research project successfully demonstrates the transition from a messy, multi-centric clinical database into a highly stable, machine learning decision-support architecture. By utilizing an advanced data engineering pipeline driven by biomedical K-Nearest Neighbors multivariate imputation and strict stratified standardization, we successfully resolved intense multi-hospital collection skews and administrative recording artifacts without corrupting the underlying physiological dataset logic.
+Two methods are compared for the Random Forest:
 
-Our final performance evaluation outlines a powerful diagnostic portfolio. For routine verification and hospital resource auditing tasks, the Random Forest ensemble provides the most reliable balance across all metrics ($MCC = 0.727$). For high-stakes preliminary screening lines where minimizing missed diagnoses is the single most critical task, the Support Vector Machine provides an elite clinical safety ceiling (88.0% Recall), ensuring high diagnostic protection across diverse patient cohorts.
+* **Impurity-based importance** is computed during training. It is known to overrate continuous features with many distinct values.
+* **Permutation importance** measures how much the test-set MCC drops when one feature's values are shuffled.
 
-Ultimately, this study proves that machine learning models can extract universal cardiovascular risk structures from diverse data sources, provided that data-cleaning decisions are actively guided by exploratory domain auditing. To expand this pipeline further, the next logical engineering phase must involve testing these architectures against an entirely external, unintegrated hospital cohort to actively evaluate cross-border domain adaptation and algorithmic generalization boundaries under varying institutional testing constraints.
+| Feature | Impurity-based | Permutation (MCC drop) |
+| --- | ---: | ---: |
+| 💢 Chest pain type (`cp`) | 0.115 | **0.133** |
+| 📉 ST depression (`oldpeak`) | 0.097 | **0.110** |
+| 🫀 Thallium stress test (`thal`) | 0.093 | 0.059 |
+| 🏃 Exercise angina (`exang`) | 0.066 | 0.056 |
+| 💓 Max heart rate (`thalach`) | **0.122** | 0.048 |
+| 🩻 Major vessels (`ca`) | 0.111 | 0.015 |
+| 🎂 Age | 0.106 | 0.015 |
+| 🧈 Cholesterol (`chol`) | 0.098 | 0.005 |
+
+![Figure 8 - Feature importance](Visuals/final_feature_importance.png)
+> **Figure 8.** Random Forest feature importance: impurity-based (left) and permutation on the test set (right).
+
+* By the more reliable permutation test, the strongest predictors are **chest pain type** and **ST depression**, followed by `thal`, exercise-induced angina and maximum heart rate. These are all established clinical indicators of ischaemia.
+* **`ca`** drops sharply, which fits the fact that about two-thirds of its values had to be imputed.
+
+> [!IMPORTANT]
+> **Cholesterol is not what it seems.** It looks important in the impurity-based ranking (0.098) but contributes almost nothing in the permutation test (0.005). Its apparent importance is mostly a bias of the impurity method.
 
 ---
 
-## 📊 10. Mathematical Audit Specifications
+## ⚠️ 10. Limitations
 
-To maintain absolute scientific transparency, all downstream evaluation metrics are derived directly from the four primary quadrants of the validation confusion matrix:
+| | Limitation |
+| --- | --- |
+| 🏥 | **Missing values depend on the hospital.** `ca` and `thal` were rarely recorded outside Cleveland, so even correct imputation can leave a hospital signal in the data. |
+| 🔢 | **Small test set.** 184 patients give only a rough estimate; model rankings should not be over-interpreted. |
+| 🏷️ | **Categorical features are used as numbers.** `cp`, `thal`, `restecg` and `slope` are treated as ordered numeric codes rather than one-hot encoded. |
+| 🌍 | **No external validation.** All test patients come from the same four hospitals as the training data. |
 
-$$\text{Overall Classification Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}$$
+---
 
-$$\text{Recall / Sensitivity (Clinical Safety)} = \frac{TP}{TP + FN}$$
+## 🏆 11. Conclusion & Next Step
 
-$$F_1\text{-Score (Harmonic Performance Mean)} = \frac{2 \times TP}{2 \times TP + FP + FN}$$
+The project turns a messy, multi-site clinical dataset into a leak-free modelling pipeline. **Random Forest** gives the best overall balance on the test set, the **SVM** is the best choice when missing a diseased patient must be avoided, and a regularised **Logistic Regression** comes close to both. The most useful predictors are chest pain type and ST depression, while cholesterol, despite appearing important in the Random Forest's built-in ranking, adds little.
 
-$$\text{Matthews Correlation Coefficient (MCC)} = \frac{TP \times TN - FP \times FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$
+> [!TIP]
+> **Next step: leave-one-hospital-out validation.** Train on three hospitals and test on the fourth, to see how well the models generalise to a hospital they have never seen.
 
-### 📋 Clinical Metric Key
+---
 
-* **True Positive (TP)**
+## 📐 12. Metric Definitions
 
-Sick patients correctly identified as having active coronary heart disease.
-* **True Negative (TN)**
+<details>
+<summary><b>Click to expand the formulas</b></summary>
 
-Healthy individuals correctly identified as normal.
-* **False Positive (FP)**
+<br/>
 
-Healthy individuals incorrectly identified as sick, generating an unneeded false diagnostic alarm.
-* **False Negative (FN)**
+$$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN} \qquad \text{Recall} = \frac{TP}{TP + FN} \qquad F_1 = \frac{2\,TP}{2\,TP + FP + FN}$$
 
-Sick patients incorrectly identified as healthy, representing the single most critical failure rate to minimize in clinical diagnostics.
+$$\text{MCC} = \frac{TP \times TN - FP \times FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$
+
+| Term | Meaning |
+| --- | --- |
+| ✅ **TP** | Diseased patients correctly identified |
+| ✅ **TN** | Healthy patients correctly identified |
+| ⚠️ **FP** | Healthy patients wrongly flagged as diseased (false alarm) |
+| 🚨 **FN** | Diseased patients missed, the most critical error in screening |
+
+</details>
+
+---
+
+<p align="center"><sub>Coursework for <b>Applied Machine Learning (Basic)</b>, Master's in Bioinformatics, University of Bologna.</sub></p>
