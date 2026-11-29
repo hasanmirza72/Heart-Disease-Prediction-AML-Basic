@@ -96,16 +96,18 @@ flowchart LR
 Heart-Disease-Prediction-AML-Basic/
 ├── README.md
 ├── requirements.txt
-├── common.py                                               # shared paths, split and preprocessing pipeline
-├── Phase-1 Dataset Construction.py                         # combines the four hospital files
-├── Phase-2 Pre processing Dataset.py                       # binary target, cleans impossible zero values
-├── Phase-3 Exploratory Data Analysis.py                    # exploratory charts
-├── Phase-4 Model Training & Evaluation.py                  # baseline models (default settings)
-├── Phase-5 Global Optimization & Robustness Validation.py  # tuning with 5-fold cross-validation
-├── Phase-6 Presentation & Clinical Audit.py                # final test-set evaluation
-├── processed.*.data                                        # raw UCI files (downloaded separately)
-├── heart_disease_raw.csv                                   # Phase 1 output: all four hospitals combined
-├── heart_disease_cleaned.csv                               # Phase 2 output: binary target, zeros set to missing
+├── Scripts/                                      # Folder for all Python code
+│   ├── common.py                                 # Shared paths, split and preprocessing pipeline
+│   ├── phase_1_dataset_construction.py           # Combines the four hospital files
+│   ├── phase_2_preprocessing_dataset.py          # Binary target, cleans impossible zero values
+│   ├── phase_3_exploratory_data_analysis.py      # Exploratory charts
+│   ├── phase_4_model_training_evaluation.py      # Baseline models (default settings)
+│   ├── phase_5_global_optimization.py            # Tuning with 5-fold cross-validation
+│   └── phase_6_presentation_clinical_audit.py    # Final test-set evaluation
+├── Data/                                         # Folder for all datasets
+│   │   └── processed.*.data                      # (downloaded separately)
+│   │   └── heart_disease_raw.csv                 # Phase 1 output: combined hospitals
+│       └── heart_disease_cleaned.csv             # Phase 2 output: binary target, missing values handled
 ├── Visuals/                                                # all charts
 ├── Results/                                                # result tables and best_params.json
 └── Report/                                                 # project report (PDF)
